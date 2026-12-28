@@ -8,6 +8,7 @@ import { ciudad } from '../lib/red';
 import { useSesion } from '../lib/sesion';
 import { usePrecios } from '../lib/usePrecios';
 import { Aerolineas } from '../ui/Aerolineas';
+import { Carros } from '../ui/Carros';
 import { Hoteles } from '../ui/Hoteles';
 import { PieLegal } from '../ui/PieLegal';
 import { TarjetaOferta } from '../ui/TarjetaOferta';
@@ -169,6 +170,13 @@ function Contenido({ c }: { c: Consulta }) {
 
       <T v="subtitulo">{`Hoteles cinco estrellas en ${ciudad(ciudadHotel)}`}</T>
       <Hoteles nombreCiudad={ciudad(ciudadHotel)} noches={estadia} />
+
+      <T v="subtitulo">{`Alquiler de carros en ${ciudad(ciudadHotel)}`}</T>
+      <Carros
+        nombreCiudad={ciudad(ciudadHotel)}
+        desde={varias ? '' : c.ida}
+        hasta={!varias && c.modo === 'regreso' ? c.regreso : ''}
+      />
 
       <T v="subtitulo">Aerolíneas de la ruta</T>
       {varias
