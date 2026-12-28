@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { analizar, FUENTES, type Punto, type Viaje } from '../src/lib/analizer';
+import { hoy } from '../src/lib/fechas';
 
 const HOY = '2026-12-28';
 
@@ -155,6 +156,12 @@ test('sin contexto: no atribuye el origen ni la ausencia de tarifas a la aerolí
   const a = analizar({ destino: 'Punta Cana', pais: 'República Dominicana', noches: 2, adultos: 1 }, HOY);
   assert.doesNotMatch(a.salud[0].detalle, /desde Colombia/);
   assert.doesNotMatch(punto(a.costos, 'Vuelos')!.detalle, /No hay precio real de la aerolínea/);
+});
+
+test('fuentes: sin fecha indicada, consultado es la fecha local del momento del análisis', () => {
+  const a = analizar(viajeCompleto);
+  assert.equal(punto(a.costos, 'Hotel')!.fuente?.consultado, hoy());
+  assert.ok(a.salud.every((p) => p.fuente?.consultado === hoy()));
 });
 
 test('integración: la fecha de consulta de las fuentes se puede fijar', () => {

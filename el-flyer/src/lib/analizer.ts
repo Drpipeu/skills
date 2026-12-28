@@ -1,9 +1,10 @@
 import { dinero } from './comparar';
+import { hoy } from './fechas';
 
 /** De dónde sale cada dato: lo que publica el hotel o la aerolínea, una estimación, una fuente oficial o nada. */
 export type Nivel = 'real' | 'estimado' | 'oficial' | 'sin_dato';
 
-/** Enlace de referencia. `consultado` fecha el análisis, no acredita una consulta en vivo. */
+/** Enlace de referencia. `consultado` es la fecha local del día en que se ejecuta el análisis, no acredita una consulta en vivo. */
 export type Fuente = { titulo: string; url: string; consultado: string };
 
 export type Punto = { titulo: string; detalle: string; nivel: Nivel; fuente?: Fuente };
@@ -50,7 +51,6 @@ export const FUENTES = {
   cancilleria: { titulo: 'Cancillería de Colombia: viajes al exterior', url: 'https://www.cancilleria.gov.co/' },
 } as const;
 
-const fecha = (d = new Date()) => d.toISOString().slice(0, 10);
 const fuente = (f: { titulo: string; url: string }, consultado: string): Fuente => ({ ...f, consultado });
 /** Un precio solo cuenta si es un número positivo; si no, el dato falta. */
 const monto = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
@@ -201,12 +201,12 @@ function salud(v: Viaje, consultado: string): Punto[] {
  * Explica el viaje con lo que el hotel y la aerolínea publican, más las estimaciones del viajero.
  * Nunca completa un precio que no exista: eso queda como dato faltante.
  */
-export function analizar(v: Viaje, hoy = fecha()): Analisis {
+export function analizar(v: Viaje, consultado = hoy()): Analisis {
   const viajeros = Math.max(1, Math.trunc(v.adultos) + Math.max(0, Math.trunc(v.ninos ?? 0)));
   const noches = Math.max(0, Math.trunc(v.noches));
   const viaje: Viaje = { ...v, noches, adultos: Math.max(1, Math.trunc(v.adultos)) };
-  const dineroDelViaje = costos(viaje, viajeros, hoy);
-  const movilidad = transporte(viaje, hoy, viajeros);
+  const dineroDelViaje = costos(viaje, viajeros, consultado);
+  const movilidad = transporte(viaje, consultado, viajeros);
 
   return {
     destino: v.destino,
@@ -214,7 +214,7 @@ export function analizar(v: Viaje, hoy = fecha()): Analisis {
     noches,
     costos: dineroDelViaje.puntos,
     transporte: movilidad.puntos,
-    salud: salud(v, hoy),
+    salud: salud(v, consultado),
     total: { real: dineroDelViaje.real, estimado: dineroDelViaje.estimado + movilidad.estimado },
     avisos: [
       'La información de salud del Analizer es orientativa y no reemplaza la consulta con un médico o un centro de vacunación.',

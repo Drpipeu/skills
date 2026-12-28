@@ -57,7 +57,7 @@ export function AnalizerHotel({ ficha, noches, adultos, destino }: {
 }) {
   const [comida, setComida] = useState('');
   const [transporte, setTransporte] = useState('');
-  const [fecha] = useState(hoy);
+  const fecha = hoy();
   const a = analisisDelHotel(ficha, {
     noches, adultos, destino, comidaPorDia: comida, transportePorDia: transporte,
   }, fecha);
