@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "EL FLYER",
+    "slug": "el-flyer",
+    "scheme": "elflyer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icono.png",
+    "backgroundColor": "#1C1A17",
+    "ios": { "bundleIdentifier": "com.goldstarstandard.elflyer", "supportsTablet": true },
+    "android": {
+      "package": "com.goldstarstandard.elflyer",
+      "adaptiveIcon": { "foregroundImage": "./assets/icono-android.png", "backgroundColor": "#1C1A17" }
+    },
+    "web": { "bundler": "metro", "output": "single", "lang": "es", "favicon": "./assets/icono.png" },
+    "plugins": ["expo-router", "expo-status-bar", "expo-font", "expo-secure-store"]
+  }
+}
