@@ -4,8 +4,10 @@ import { Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { dinero } from '../../lib/comparar';
 import { corta, hoy, noches } from '../../lib/fechas';
 import { type Ficha, type Foto, fichaHotel, serviciosDelHotel } from '../../lib/hoteles';
+import { type Huesped, HUESPED_VACIO } from '../../lib/huesped';
 import { AnalizerHotel } from '../../ui/AnalizerHotel';
 import { Calendario } from '../../ui/Calendario';
+import { DatosHuesped } from '../../ui/DatosHuesped';
 import { PieLegal } from '../../ui/PieLegal';
 import { ANCHO, Boton, C, Panel, T } from '../../ui/tema';
 
@@ -46,6 +48,8 @@ export default function FichaHotel() {
   const [intento, setIntento] = useState(0);
   const [rango, setRango] = useState(() => rangoInicial(desde, hasta));
   const [elegir, setElegir] = useState(false);
+  const [huesped, setHuesped] = useState<Huesped>(HUESPED_VACIO);
+  const [pedirDatos, setPedirDatos] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -163,8 +167,8 @@ export default function FichaHotel() {
 
           <Boton
             titulo="Reservar en el sitio de Goldstar"
-            nota="Abre la ficha oficial del hotel para reservar y pagar"
-            onPress={() => Linking.openURL(ficha.enlace)}
+            nota="Primero completas los datos del huésped y abrimos la ficha oficial del hotel para reservar y pagar"
+            onPress={() => setPedirDatos(true)}
           />
         </View>
         <PieLegal />
@@ -178,6 +182,17 @@ export default function FichaHotel() {
             setElegir(false);
           }}
           onCerrar={() => setElegir(false)}
+        />
+      )}
+      {pedirDatos && (
+        <DatosHuesped
+          inicial={huesped}
+          onCerrar={() => setPedirDatos(false)}
+          onConfirmar={(h) => {
+            setHuesped(h);
+            setPedirDatos(false);
+            Linking.openURL(ficha.enlace);
+          }}
         />
       )}
     </>
