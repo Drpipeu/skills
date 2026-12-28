@@ -3,7 +3,7 @@ import { dinero } from './comparar';
 /** De dónde sale cada dato: lo que publica el hotel o la aerolínea, una estimación, una fuente oficial o nada. */
 export type Nivel = 'real' | 'estimado' | 'oficial' | 'sin_dato';
 
-/** Fuente oficial con la fecha en que se consultó, para que el viajero pueda volver a revisarla. */
+/** Enlace de referencia. `consultado` fecha el análisis, no acredita una consulta en vivo. */
 export type Fuente = { titulo: string; url: string; consultado: string };
 
 export type Punto = { titulo: string; detalle: string; nivel: Nivel; fuente?: Fuente };
@@ -56,7 +56,13 @@ const fuente = (f: { titulo: string; url: string }, consultado: string): Fuente 
 const monto = (v: unknown) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
 const USD = 'USD';
 
-function costos(v: Viaje, viajeros: number): { puntos: Punto[]; real: number; estimado: number } {
+/** Conserva los centavos para que el importe diario concuerde con el subtotal. */
+export function dolares(total: number) {
+  const [entero, centavos] = total.toFixed(2).split('.');
+  return `${dinero(Number(entero), USD)}${centavos && centavos !== '00' ? `,${centavos}` : ''}`;
+}
+
+function costos(v: Viaje, viajeros: number, consultado: string): { puntos: Punto[]; real: number; estimado: number } {
   const puntos: Punto[] = [];
   let real = 0;
   let estimado = 0;
@@ -67,14 +73,18 @@ function costos(v: Viaje, viajeros: number): { puntos: Punto[]; real: number; es
     real += total;
     puntos.push({
       titulo: 'Hotel',
-      detalle: `${dinero(total, USD)} por ${v.noches} ${v.noches === 1 ? 'noche' : 'noches'} en ${v.hotel?.nombre ?? 'el hotel'} (${dinero(porNoche, USD)} por noche). Es la tarifa que publica el hotel y se paga directamente a él.`,
+      detalle: `${dolares(total)} por ${v.noches} ${v.noches === 1 ? 'noche' : 'noches'} en ${v.hotel?.nombre ?? 'el hotel'} (${dolares(porNoche)} por noche). Es la tarifa que publica el hotel y se paga directamente a él.`,
       nivel: 'real',
+      ...(v.hotel ? { fuente: fuente({ titulo: `${v.hotel.nombre}: tarifa publicada`, url: v.hotel.enlace }, consultado) } : {}),
     });
   } else {
     puntos.push({
       titulo: 'Hotel',
-      detalle: 'El hotel no ha compartido su tarifa, así que no calculamos este costo. Pídela al reservar.',
+      detalle: porNoche
+        ? 'Elige las fechas de entrada y salida para calcular el alojamiento con la tarifa publicada. La disponibilidad y el precio final se confirman al reservar.'
+        : 'El hotel no ha compartido su tarifa, así que no calculamos este costo. Pídela al reservar.',
       nivel: 'sin_dato',
+      ...(v.hotel ? { fuente: fuente({ titulo: `${v.hotel.nombre}: ficha del hotel`, url: v.hotel.enlace }, consultado) } : {}),
     });
   }
 
@@ -84,13 +94,13 @@ function costos(v: Viaje, viajeros: number): { puntos: Punto[]; real: number; es
     real += total;
     puntos.push({
       titulo: 'Vuelos',
-      detalle: `${dinero(total, USD)} para ${viajeros} ${viajeros === 1 ? 'viajero' : 'viajeros'} (${dinero(vuelo, USD)} por persona). Es el precio que dio la aerolínea al momento de la consulta y el tiquete se compra con ella.`,
+      detalle: `${dolares(total)} para ${viajeros} ${viajeros === 1 ? 'viajero' : 'viajeros'} (${dolares(vuelo)} por persona). Es el precio que dio la aerolínea al momento de la consulta y el tiquete se compra con ella.`,
       nivel: 'real',
     });
   } else {
     puntos.push({
       titulo: 'Vuelos',
-      detalle: 'No hay precio real de la aerolínea para estas fechas. La tarifa se confirma en el sitio de la aerolínea.',
+      detalle: 'No se ha incorporado un precio de vuelo a este análisis. Consulta las opciones de vuelo y confirma la tarifa en el sitio de la aerolínea.',
       nivel: 'sin_dato',
     });
   }
@@ -101,13 +111,15 @@ function costos(v: Viaje, viajeros: number): { puntos: Punto[]; real: number; es
     estimado += total;
     puntos.push({
       titulo: 'Alimentación',
-      detalle: `${dinero(total, USD)} para el viaje, con ${dinero(comida, USD)} por persona y día. Es una estimación, no una tarifa oficial: depende de dónde comas.`,
+      detalle: `${dolares(total)} para el viaje, con ${dolares(comida)} por persona y día. Es una estimación, no una tarifa oficial: depende de dónde comas.`,
       nivel: 'estimado',
     });
   } else {
     puntos.push({
       titulo: 'Alimentación',
-      detalle: 'Sin estimación de alimentación. Puedes escribir la tuya por persona y día para incluirla en el total.',
+      detalle: comida
+        ? 'Elige las fechas de entrada y salida para aplicar tu estimación de alimentación.'
+        : 'Sin estimación de alimentación. Puedes escribir la tuya por persona y día para incluirla en el total.',
       nivel: 'sin_dato',
     });
   }
@@ -115,7 +127,7 @@ function costos(v: Viaje, viajeros: number): { puntos: Punto[]; real: number; es
   return { puntos, real, estimado };
 }
 
-function transporte(v: Viaje, consultado: string): { puntos: Punto[]; estimado: number } {
+function transporte(v: Viaje, consultado: string, viajeros: number): { puntos: Punto[]; estimado: number } {
   const puntos: Punto[] = [];
   const traslado = (v.hotel?.servicios ?? []).includes('Traslado al aeropuerto');
 
@@ -123,7 +135,7 @@ function transporte(v: Viaje, consultado: string): { puntos: Punto[]; estimado: 
     traslado
       ? {
           titulo: 'Del aeropuerto al hotel',
-          detalle: `${v.hotel?.nombre ?? 'El hotel'} publica traslado al aeropuerto. Confirma el horario y si tiene costo al reservar.`,
+          detalle: `La información de ${v.hotel?.nombre ?? 'el hotel'} menciona el aeropuerto o traslados. Confirma con el hotel si ofrece transporte, su horario y su costo.`,
           nivel: 'real',
           ...(v.hotel ? { fuente: fuente({ titulo: `${v.hotel.nombre}: traslado`, url: v.hotel.enlace }, consultado) } : {}),
         }
@@ -137,11 +149,10 @@ function transporte(v: Viaje, consultado: string): { puntos: Punto[]; estimado: 
 
   const diario = monto(v.transportePorDia);
   if (diario && v.noches > 0) {
-    const viajeros = Math.max(1, v.adultos + (v.ninos ?? 0));
     const total = diario * viajeros * v.noches;
     puntos.push({
       titulo: 'Transporte en el destino',
-      detalle: `${dinero(total, USD)} para el viaje, con ${dinero(diario, USD)} por persona y día. Es una estimación, no una tarifa oficial.`,
+      detalle: `${dolares(total)} para el viaje, con ${dolares(diario)} por persona y día. Es una estimación, no una tarifa oficial.`,
       nivel: 'estimado',
     });
     return { puntos, estimado: total };
@@ -149,7 +160,9 @@ function transporte(v: Viaje, consultado: string): { puntos: Punto[]; estimado: 
 
   puntos.push({
     titulo: 'Transporte en el destino',
-    detalle: 'Sin estimación de transporte local. Puedes escribir la tuya por persona y día para incluirla en el total.',
+    detalle: diario
+      ? 'Elige las fechas de entrada y salida para aplicar tu estimación de transporte local.'
+      : 'Sin estimación de transporte local. Puedes escribir la tuya por persona y día para incluirla en el total.',
     nivel: 'sin_dato',
   });
   return { puntos, estimado: 0 };
@@ -159,7 +172,7 @@ function salud(v: Viaje, consultado: string): Punto[] {
   return [
     {
       titulo: 'Documentos y requisitos de entrada',
-      detalle: `Revisa antes de comprar el tiquete la visa, la vigencia del pasaporte y los certificados que pide ${v.pais} para entrar desde Colombia.`,
+      detalle: `Revisa antes de comprar el tiquete la visa, la vigencia del pasaporte y los certificados que pide ${v.pais || 'tu destino'} para entrar, según tu nacionalidad y punto de salida.`,
       nivel: 'oficial',
       fuente: fuente(FUENTES.iata, consultado),
     },
@@ -177,7 +190,7 @@ function salud(v: Viaje, consultado: string): Punto[] {
     },
     {
       titulo: 'Trámites para viajeros colombianos',
-      detalle: 'La Cancillería publica los requisitos y recomendaciones oficiales para viajar al exterior.',
+      detalle: 'Si viajas con pasaporte colombiano, consulta los requisitos y recomendaciones oficiales que publica la Cancillería para viajar al exterior.',
       nivel: 'oficial',
       fuente: fuente(FUENTES.cancilleria, consultado),
     },
@@ -192,8 +205,8 @@ export function analizar(v: Viaje, hoy = fecha()): Analisis {
   const viajeros = Math.max(1, Math.trunc(v.adultos) + Math.max(0, Math.trunc(v.ninos ?? 0)));
   const noches = Math.max(0, Math.trunc(v.noches));
   const viaje: Viaje = { ...v, noches, adultos: Math.max(1, Math.trunc(v.adultos)) };
-  const dineroDelViaje = costos(viaje, viajeros);
-  const movilidad = transporte(viaje, hoy);
+  const dineroDelViaje = costos(viaje, viajeros, hoy);
+  const movilidad = transporte(viaje, hoy, viajeros);
 
   return {
     destino: v.destino,

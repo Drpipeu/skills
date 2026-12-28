@@ -4,6 +4,7 @@ import { Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { dinero } from '../../lib/comparar';
 import { corta, hoy, noches } from '../../lib/fechas';
 import { type Ficha, type Foto, fichaHotel, serviciosDelHotel } from '../../lib/hoteles';
+import { AnalizerHotel } from '../../ui/AnalizerHotel';
 import { Calendario } from '../../ui/Calendario';
 import { PieLegal } from '../../ui/PieLegal';
 import { ANCHO, Boton, C, Panel, T } from '../../ui/tema';
@@ -37,7 +38,9 @@ function Galeria({ fotos }: { fotos: Foto[] }) {
 }
 
 export default function FichaHotel() {
-  const { id, desde, hasta } = useLocalSearchParams<{ id: string; desde?: string; hasta?: string }>();
+  const { id, desde, hasta, adultos, destino } = useLocalSearchParams<{
+    id: string; desde?: string; hasta?: string; adultos?: string; destino?: string;
+  }>();
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [error, setError] = useState('');
   const [intento, setIntento] = useState(0);
@@ -155,6 +158,8 @@ export default function FichaHotel() {
               onPress={() => setElegir(true)}
             />
           </Panel>
+
+          <AnalizerHotel key={ficha.id} ficha={ficha} noches={nochesElegidas} adultos={adultos} destino={destino} />
 
           <Boton
             titulo="Reservar en el sitio de Goldstar"

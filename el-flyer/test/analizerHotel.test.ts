@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { analisisDelHotel, leerEstimacion } from '../src/lib/analisisHotel';
+import { fichaDe } from '../src/lib/hoteles';
+
+const FECHA = '2026-12-28';
+const ficha = fichaDe({
+  id: 'prueba',
+  name: 'Hotel de prueba',
+  location: 'Punta Cana, República Dominicana',
+  price_per_night: 100,
+  description: 'Traslado al aeropuerto disponible bajo reserva.',
+})!;
+
+// Recorre la misma adaptación de datos y el mismo Analizer que usa la vista.
+test('ficha y Analizer: conserva hotel, destino, viajeros y fuentes sin inventar un vuelo', () => {
+  const a = analisisDelHotel(ficha, { noches: 2, adultos: '3', destino: 'PUJ' }, FECHA);
+  assert.equal(a.destino, 'Punta Cana');
+  assert.equal(a.viajeros, 3);
+  assert.equal(a.total.real, 200);
+  assert.equal(a.total.estimado, 0);
+  assert.equal(a.costos[0].fuente?.url, ficha.enlace);
+  assert.equal(a.costos[1].nivel, 'sin_dato');
+  assert.equal(a.transporte[0].nivel, 'real');
+  assert.equal(a.transporte[0].fuente?.url, ficha.enlace);
+  assert.ok(a.salud.every((p) => p.nivel === 'oficial' && p.fuente?.consultado === FECHA));
+  assert.match(a.salud[0].detalle, /República Dominicana/);
+});
+
+test('ficha y Analizer: cambia subtotales con las noches y los presupuestos personales', () => {
+  const c = { noches: 2, adultos: '3', destino: 'PUJ', comidaPorDia: '10', transportePorDia: '10' };
+  const a = analisisDelHotel(ficha, c, FECHA);
+  assert.equal(a.total.estimado, 120);
+  assert.equal(a.costos[2].nivel, 'estimado');
+  assert.equal(a.transporte[1].nivel, 'estimado');
+  const nuevasFechas = analisisDelHotel(ficha, { ...c, noches: 3 }, FECHA);
+  assert.equal(nuevasFechas.total.real, 300);
+  assert.equal(nuevasFechas.total.estimado, 180);
+});
+
+test('ficha y Analizer: sin fechas conserva la tarifa publicada y pide elegirlas', () => {
+  const a = analisisDelHotel(ficha, { noches: 0, comidaPorDia: '20' }, FECHA);
+  assert.equal(a.total.real, 0);
+  assert.equal(a.total.estimado, 0);
+  assert.match(a.costos[0].detalle, /Elige las fechas/);
+  assert.equal(a.costos[0].fuente?.url, ficha.enlace);
+});
+
+test('ficha y Analizer: sin precio ni traslado declara los datos faltantes', () => {
+  const sinDatos = { ...ficha, precio: null, descripcion: '', fotos: [] };
+  const a = analisisDelHotel(sinDatos, { noches: 2 }, FECHA);
+  assert.equal(a.total.real, 0);
+  assert.equal(a.costos[0].nivel, 'sin_dato');
+  assert.equal(a.transporte[0].nivel, 'sin_dato');
+  assert.doesNotMatch(a.costos[0].detalle, /USD/);
+});
+
+test('ficha y Analizer: un enlace directo sin contexto no adivina el país ni pierde salud', () => {
+  const a = analisisDelHotel({ ...ficha, lugar: '' }, { noches: 2, destino: 'desconocido', adultos: 'NaN' }, FECHA);
+  assert.equal(a.viajeros, 1);
+  assert.equal(a.destino, 'tu destino');
+  assert.match(a.salud[0].detalle, /pide tu destino/);
+  assert.equal(a.salud.length, 4);
+});
+
+test('presupuestos: permite punto o coma decimal y descarta entradas inválidas', () => {
+  assert.equal(leerEstimacion('12,50'), 12.5);
+  assert.equal(leerEstimacion(' 12.50 '), 12.5);
+  for (const texto of ['', '0', '-1', 'NaN', 'Infinity', '1e3', '1.234,56', '12abc']) {
+    assert.equal(leerEstimacion(texto), null, texto);
+  }
+  const a = analisisDelHotel(ficha, { noches: 2, comidaPorDia: '-10', transportePorDia: 'texto' }, FECHA);
+  assert.equal(a.total.estimado, 0);
+});

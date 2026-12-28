@@ -127,6 +127,36 @@ test('integración: niños, noches y viajeros se aplican a todos los cálculos',
   assert.match(punto(a.transporte, 'Transporte en el destino')!.detalle, /USD 72/);
 });
 
+test('costos: una tarifa publicada conserva su fuente y sin fechas no se declara ausente', () => {
+  const conFechas = analizar(viajeCompleto, HOY);
+  assert.equal(punto(conFechas.costos, 'Hotel')!.fuente?.url, hotel.enlace);
+  assert.equal(punto(conFechas.costos, 'Hotel')!.fuente?.consultado, HOY);
+
+  const sinFechas = analizar({ ...viajeCompleto, noches: 0 }, HOY);
+  assert.match(punto(sinFechas.costos, 'Hotel')!.detalle, /Elige las fechas/);
+  assert.doesNotMatch(punto(sinFechas.costos, 'Hotel')!.detalle, /no ha compartido/);
+});
+
+test('integración: alimentación y transporte usan el mismo número entero de viajeros', () => {
+  const a = analizar({ ...viajeCompleto, adultos: 2.7, ninos: 1.5, noches: 2 }, HOY);
+  assert.equal(a.viajeros, 3);
+  assert.equal(a.total.estimado, (35 + 12) * 3 * 2);
+});
+
+test('estimaciones: conserva centavos tanto en los importes diarios como en los totales', () => {
+  const a = analizar({ ...viajeCompleto, adultos: 1, noches: 2, comidaPorDia: 12.5, transportePorDia: 10.25 }, HOY);
+  assert.match(punto(a.costos, 'Alimentación')!.detalle, /USD 12,50 por persona/);
+  assert.match(punto(a.transporte, 'Transporte en el destino')!.detalle, /USD 20,50 para el viaje/);
+  assert.match(punto(a.transporte, 'Transporte en el destino')!.detalle, /USD 10,25 por persona/);
+  assert.equal(a.total.estimado, 45.5);
+});
+
+test('sin contexto: no atribuye el origen ni la ausencia de tarifas a la aerolínea', () => {
+  const a = analizar({ destino: 'Punta Cana', pais: 'República Dominicana', noches: 2, adultos: 1 }, HOY);
+  assert.doesNotMatch(a.salud[0].detalle, /desde Colombia/);
+  assert.doesNotMatch(punto(a.costos, 'Vuelos')!.detalle, /No hay precio real de la aerolínea/);
+});
+
 test('integración: la fecha de consulta de las fuentes se puede fijar', () => {
   const a = analizar(viajeCompleto, '2027-01-15');
   assert.ok(a.salud.every((p) => p.fuente?.consultado === '2027-01-15'));

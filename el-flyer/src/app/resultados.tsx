@@ -171,6 +171,8 @@ function Contenido({ c }: { c: Consulta }) {
       <T v="subtitulo">{`Hoteles cinco estrellas en ${ciudad(ciudadHotel)}`}</T>
       <Hoteles
         nombreCiudad={ciudad(ciudadHotel)}
+        adultos={c.adultos}
+        destino={ciudadHotel}
         noches={estadia}
         desde={varias ? c.tramos[c.tramos.length - 1].fecha : c.ida}
         hasta={!varias && c.modo === 'regreso' ? c.regreso : ''}
