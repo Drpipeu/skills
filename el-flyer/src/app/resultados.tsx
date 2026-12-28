@@ -174,7 +174,7 @@ function Contenido({ c }: { c: Consulta }) {
       <T v="subtitulo">{`Alquiler de carros en ${ciudad(ciudadHotel)}`}</T>
       <Carros
         nombreCiudad={ciudad(ciudadHotel)}
-        desde={varias ? '' : c.ida}
+        desde={varias ? c.tramos[c.tramos.length - 1].fecha : c.ida}
         hasta={!varias && c.modo === 'regreso' ? c.regreso : ''}
       />
 
