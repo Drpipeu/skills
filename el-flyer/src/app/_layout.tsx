@@ -27,6 +27,7 @@ export default function Raiz() {
           <Stack.Screen name="index" options={{ headerShown: false, title: 'EL FLYER' }} />
           <Stack.Screen name="resultados" options={{ title: 'Vuelos directos' }} />
           <Stack.Screen name="ingresar" options={{ title: 'Iniciar sesión' }} />
+          <Stack.Screen name="hotel/[id]" options={{ title: 'Hotel' }} />
         </Stack>
       </ProveedorSesion>
     </SafeAreaProvider>
