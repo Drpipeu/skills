@@ -3,11 +3,12 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { clasificar, dinero, type Opcion } from '../lib/comparar';
 import { type Consulta, leerConsulta, type Pedido, pedidos } from '../lib/consulta';
-import { corta, hoy } from '../lib/fechas';
+import { corta, hoy, noches } from '../lib/fechas';
 import { ciudad } from '../lib/red';
 import { useSesion } from '../lib/sesion';
 import { usePrecios } from '../lib/usePrecios';
 import { Aerolineas } from '../ui/Aerolineas';
+import { Hoteles } from '../ui/Hoteles';
 import { PieLegal } from '../ui/PieLegal';
 import { TarjetaOferta } from '../ui/TarjetaOferta';
 import { ANCHO, Boton, C, Enlace, Panel, T } from '../ui/tema';
@@ -74,6 +75,8 @@ function Contenido({ c }: { c: Consulta }) {
   const suma = mejoresTramos.length && mejoresTramos.every((m) => m && m.oferta.moneda === moneda)
     ? mejoresTramos.reduce((s, m) => s + m!.oferta.total, 0)
     : 0;
+  const ciudadHotel = varias ? c.tramos[c.tramos.length - 1].destino : destino;
+  const estadia = !varias && c.modo === 'regreso' && c.regreso ? noches(c.ida, c.regreso) : 0;
 
   return (
     <View style={e.cuerpo}>
@@ -163,6 +166,9 @@ function Contenido({ c }: { c: Consulta }) {
           )}
         </>
       )}
+
+      <T v="subtitulo">{`Hoteles cinco estrellas en ${ciudad(ciudadHotel)}`}</T>
+      <Hoteles nombreCiudad={ciudad(ciudadHotel)} noches={estadia} />
 
       <T v="subtitulo">Aerolíneas de la ruta</T>
       {varias

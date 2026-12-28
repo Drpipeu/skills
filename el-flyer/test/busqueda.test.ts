@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { clasificar, dinero, type Oferta, type Opcion } from '../src/lib/comparar';
 import { type Consulta, CONSULTA_VACIA, falta, leerConsulta, pedidos } from '../src/lib/consulta';
 import { atajos, diaSemana, noches, semanasDelMes, sumar } from '../src/lib/fechas';
+import { cincoEstrellas, enCiudad } from '../src/lib/hoteles';
 import { buscarCiudad, ciudad, CODIGOS, destinosDesde, rutaDirecta } from '../src/lib/red';
 
 const HOY = '2026-12-28';
@@ -55,6 +56,20 @@ test('explica qué falta y rechaza consultas dañadas', () => {
   assert.equal(leerConsulta('{mal', HOY), null);
   assert.equal(leerConsulta(undefined, HOY), null);
   assert.equal(leerConsulta(JSON.stringify({ ...base, adultos: 99 }), HOY)?.adultos, 6);
+});
+
+test('hoteles: solo cinco estrellas visibles, del más económico al más caro y por ciudad sin tildes', () => {
+  const crudos = [
+    { id: '1', name: 'The Ritz Paris', location: 'París, Francia', tier: 'Apex', api_visible: true, price_per_night: 2400, rating: 4.9 },
+    { id: '2', name: 'Sofitel Legend', location: 'Cartagena, Colombia', tier: 'Sovereign', api_visible: true, price_per_night: 500 },
+    { id: '3', name: 'Hotel Meridian', location: 'Medellín, Colombia', tier: 'Meridian', api_visible: true, price_per_night: 200 },
+    { id: '4', name: 'Hotel oculto', location: 'París, Francia', tier: 'Apex', api_visible: false, price_per_night: 100 },
+  ];
+  const cinco = cincoEstrellas(crudos);
+  assert.deepEqual(cinco.map((h) => h.nombre), ['Sofitel Legend', 'The Ritz Paris']);
+  assert.deepEqual(enCiudad(cinco, 'paris').map((h) => h.nombre), ['The Ritz Paris']);
+  assert.equal(cinco[1].enlace, 'https://goldstarstandardstay.online/hotel/1-the-ritz-paris');
+  assert.equal(enCiudad(cinco, '').length, 0);
 });
 
 test('calendario: semanas completas y atajos en su día', () => {
