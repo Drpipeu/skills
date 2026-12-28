@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analisisDelHotel, leerEstimacion } from '../src/lib/analisisHotel';
+import { analisisDelHotel, fechaConsultada, leerEstimacion } from '../src/lib/analisisHotel';
+import { FUENTES } from '../src/lib/analizer';
 import { fichaDe } from '../src/lib/hoteles';
 
 const FECHA = '2026-12-28';
@@ -25,6 +26,19 @@ test('ficha y Analizer: conserva hotel, destino, viajeros y fuentes sin inventar
   assert.equal(a.transporte[0].fuente?.url, ficha.enlace);
   assert.ok(a.salud.every((p) => p.nivel === 'oficial' && p.fuente?.consultado === FECHA));
   assert.match(a.salud[0].detalle, /República Dominicana/);
+});
+
+// El rótulo que ve el viajero se arma con la fecha de consulta de cada fuente, no con un literal.
+test('fuentes: IATA, CDC y OMS muestran la fecha de consulta del análisis', () => {
+  const diciembre = analisisDelHotel(ficha, { noches: 2, adultos: '2', destino: 'PUJ' }, '2026-12-28');
+  const enero = analisisDelHotel(ficha, { noches: 2, adultos: '2', destino: 'PUJ' }, '2027-01-15');
+  const rotulos = (a: typeof diciembre) => a.salud.map((p) => p.fuente && fechaConsultada(p.fuente));
+
+  assert.deepEqual(diciembre.salud.map((p) => p.fuente?.url), [
+    FUENTES.iata.url, FUENTES.cdc.url, FUENTES.oms.url, FUENTES.cancilleria.url,
+  ]);
+  assert.deepEqual(rotulos(diciembre), Array(4).fill('Consultada el 28 de diciembre de 2026'));
+  assert.deepEqual(rotulos(enero), Array(4).fill('Consultada el 15 de enero de 2027'));
 });
 
 test('ficha y Analizer: cambia subtotales con las noches y los presupuestos personales', () => {

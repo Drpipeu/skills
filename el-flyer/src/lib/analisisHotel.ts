@@ -1,4 +1,5 @@
-import { analizar } from './analizer';
+import { analizar, type Fuente } from './analizer';
+import { larga } from './fechas';
 import { type Ficha, serviciosDelHotel } from './hoteles';
 import { ciudad, CODIGOS, pais } from './red';
 
@@ -16,6 +17,11 @@ export function leerEstimacion(texto = ''): number | null {
   if (!/^\d+(?:[.,]\d{1,2})?$/.test(limpio)) return null;
   const valor = Number(limpio.replace(',', '.'));
   return Number.isFinite(valor) && valor > 0 ? valor : null;
+}
+
+/** Rótulo de una fuente con la fecha de consulta que trae el análisis, nunca una fecha fija. */
+export function fechaConsultada(fuente: Fuente) {
+  return `Consultada el ${larga(fuente.consultado)}`;
 }
 
 /** Une los datos publicados del hotel y el contexto de búsqueda con el Analizer. */

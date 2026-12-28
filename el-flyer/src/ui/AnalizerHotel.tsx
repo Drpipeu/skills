@@ -1,7 +1,7 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { analisisDelHotel, leerEstimacion } from '../lib/analisisHotel';
+import { analisisDelHotel, fechaConsultada, leerEstimacion } from '../lib/analisisHotel';
 import { dolares, type Nivel, type Punto } from '../lib/analizer';
 import { hoy, larga } from '../lib/fechas';
 import type { Ficha } from '../lib/hoteles';
@@ -21,9 +21,12 @@ function Dato({ punto }: { punto: Punto }) {
       <T v="nota" style={{ color: C.oroOscuro }}>{NIVELES[punto.nivel]}</T>
       <T>{punto.detalle}</T>
       {punto.fuente && (
-        <Link href={punto.fuente.url} target="_blank" rel="noopener noreferrer" style={e.enlace}>
-          {`Fuente: ${punto.fuente.titulo}`}
-        </Link>
+        <View style={{ gap: 2 }}>
+          <Link href={punto.fuente.url} target="_blank" rel="noopener noreferrer" style={e.enlace}>
+            {`Fuente: ${punto.fuente.titulo}`}
+          </Link>
+          <T v="nota" testID={`consultada-${punto.titulo}`}>{fechaConsultada(punto.fuente)}</T>
+        </View>
       )}
     </View>
   );
@@ -65,7 +68,7 @@ export function AnalizerHotel({ ficha, noches, adultos, destino }: {
   return (
     <View style={e.seccion}>
       <T v="titulo">Analizer del viaje</T>
-      <T v="nota">{`Análisis generado el ${larga(fecha)}. Esta fecha no acredita una revisión de las fuentes oficiales.`}</T>
+      <T v="nota">{`Análisis generado el ${larga(fecha)}. La fecha de consulta de cada fuente es la del día del análisis y no acredita una revisión en vivo de su contenido.`}</T>
       <T>{`${a.destino}. ${a.viajeros} ${a.viajeros === 1 ? 'adulto' : 'adultos'}, ${a.noches} ${a.noches === 1 ? 'noche' : 'noches'}.`}</T>
       {!adultos && <T v="nota">Sin datos de búsqueda, el presupuesto se muestra para 1 adulto. Las tarifas para niños se confirman con el proveedor.</T>}
       <T v="nota">Las tarifas publicadas no confirman precio final ni disponibilidad. Los enlaces oficiales son referencias para consultar: no verificamos requisitos sanitarios en vivo.</T>
