@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   frontmatter:
@@ -49,8 +50,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm test
-
+      # Typecheck first so a type error is reported before the suite runs.
       - name: Typecheck
         run: npm run typecheck
+
+      # Always run the suite so a typecheck failure does not hide test results.
+      - name: Run tests
+        if: always()
+        run: npm test
