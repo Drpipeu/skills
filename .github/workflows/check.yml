@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   frontmatter:
@@ -26,3 +27,34 @@ jobs:
 
       - name: Check frontmatter
         run: npm run check-frontmatter
+
+  el-flyer:
+    name: EL FLYER tests and typecheck
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: el-flyer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: el-flyer/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Typecheck first so a type error is reported before the suite runs.
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Always run the suite so a typecheck failure does not hide test results.
+      - name: Run tests
+        if: always()
+        run: npm test

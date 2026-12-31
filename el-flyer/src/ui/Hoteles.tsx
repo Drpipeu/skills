@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { SITIO } from '../datos/enlaces';
@@ -7,7 +8,10 @@ import { Boton, C, Enlace, Panel, T } from './tema';
 
 const VISIBLES = 6;
 
-function TarjetaHotel({ hotel, noches }: { hotel: Hotel; noches: number }) {
+type ContextoFicha = { desde: string; hasta: string; adultos?: number; destino?: string };
+
+function TarjetaHotel({ hotel, noches, contexto }: { hotel: Hotel; noches: number; contexto: ContextoFicha }) {
+  const router = useRouter();
   const total = hotel.precio && noches > 0 ? hotel.precio * noches : 0;
   return (
     <Panel>
@@ -31,13 +35,16 @@ function TarjetaHotel({ hotel, noches }: { hotel: Hotel; noches: number }) {
       ) : (
         <T v="nota">El hotel no ha compartido su tarifa.</T>
       )}
-      <Boton claro titulo="Ver el hotel" nota="Abre la ficha del hotel en el sitio de Goldstar Standard" onPress={() => Linking.openURL(hotel.enlace)} />
+      <Boton claro titulo="Ver la ficha del hotel" nota="Fotos, servicios y calendario de entrada y salida" onPress={() => router.push({ pathname: '/hotel/[id]', params: { id: hotel.id, ...contexto } })} />
     </Panel>
   );
 }
 
 /** Hoteles cinco estrellas del sitio para una ciudad de la búsqueda. */
-export function Hoteles({ nombreCiudad, noches }: { nombreCiudad: string; noches: number }) {
+export function Hoteles({ nombreCiudad, noches, desde = '', hasta = '', adultos, destino }: {
+  nombreCiudad: string; noches: number; desde?: string; hasta?: string; adultos?: number; destino?: string;
+}) {
+  const contexto = { desde, hasta, adultos, destino };
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando');
   const [lista, setLista] = useState<Hotel[]>([]);
   const [intento, setIntento] = useState(0);
@@ -75,7 +82,7 @@ export function Hoteles({ nombreCiudad, noches }: { nombreCiudad: string; noches
 
   return (
     <View style={{ gap: 12 }}>
-      {lista.slice(0, VISIBLES).map((h) => <TarjetaHotel key={h.id} hotel={h} noches={noches} />)}
+      {lista.slice(0, VISIBLES).map((h) => <TarjetaHotel key={h.id} hotel={h} noches={noches} contexto={contexto} />)}
       {lista.length > VISIBLES && (
         <>
           <T v="nota">{`Hay ${lista.length} hoteles cinco estrellas en ${nombreCiudad}. Aquí van los ${VISIBLES} más económicos.`}</T>
