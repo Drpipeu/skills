@@ -1,5 +1,3 @@
 {
-  "workflows": ["check.yml"],
-  "allowedWorkflows": ["check.yml"],
-  "allowed": ["check.yml"]
+  "workflows": ["check.yml"]
 }
