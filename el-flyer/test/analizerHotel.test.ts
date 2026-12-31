@@ -52,6 +52,23 @@ test('ficha y Analizer: cambia subtotales con las noches y los presupuestos pers
   assert.equal(nuevasFechas.total.estimado, 180);
 });
 
+// El subtotal de estimaciones es (comida + transporte) por viajero y por noche: con 20 USD
+// por persona y día da 120 y con 23 da 138, sin días ni viajeros de más.
+test('ficha y Analizer: el subtotal estimado es el presupuesto diario por viajero y noche', () => {
+  const base = { noches: 2, adultos: '3', destino: 'PUJ' };
+  const veinte = analisisDelHotel(ficha, { ...base, comidaPorDia: '10', transportePorDia: '10' }, FECHA);
+  const veintitres = analisisDelHotel(ficha, { ...base, comidaPorDia: '12', transportePorDia: '11' }, FECHA);
+
+  assert.equal(veinte.total.estimado, 120);
+  assert.equal(veintitres.total.estimado, 138);
+  assert.equal(veinte.total.estimado, (10 + 10) * veinte.viajeros * veinte.noches);
+  assert.equal(veintitres.total.estimado, (12 + 11) * veintitres.viajeros * veintitres.noches);
+  assert.equal(veintitres.viajeros, 3);
+  assert.equal(veintitres.noches, 2);
+  assert.match(veintitres.costos[2].detalle, /USD 72/);
+  assert.match(veintitres.transporte[1].detalle, /USD 66/);
+});
+
 test('ficha y Analizer: sin fechas conserva la tarifa publicada y pide elegirlas', () => {
   const a = analisisDelHotel(ficha, { noches: 0, comidaPorDia: '20' }, FECHA);
   assert.equal(a.total.real, 0);
