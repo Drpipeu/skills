@@ -4,8 +4,8 @@ import { Image, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { dinero } from '../../lib/comparar';
 import { corta, hoy, noches } from '../../lib/fechas';
 import { type Ficha, type Foto, fichaHotel, serviciosDelHotel } from '../../lib/hoteles';
-import { type Huesped, HUESPED_VACIO } from '../../lib/huesped';
-import { contratoReserva, enlaceReserva } from '../../lib/reserva';
+import type { Huesped } from '../../lib/huesped';
+import { contratoReserva, enlaceReserva, reservaDeUrl } from '../../lib/reserva';
 import { AnalizerHotel } from '../../ui/AnalizerHotel';
 import { Calendario } from '../../ui/Calendario';
 import { DatosHuesped } from '../../ui/DatosHuesped';
@@ -41,15 +41,21 @@ function Galeria({ fotos }: { fotos: Foto[] }) {
 }
 
 export default function FichaHotel() {
-  const { id, desde, hasta, adultos, destino } = useLocalSearchParams<{
-    id: string; desde?: string; hasta?: string; adultos?: string; destino?: string;
-  }>();
+  const { id, desde, hasta, adultos, destino, check_in, check_out, pax, client_name, client_email, client_phone } =
+    useLocalSearchParams<{
+      id: string; desde?: string; hasta?: string; adultos?: string; destino?: string;
+      check_in?: string; check_out?: string; pax?: string;
+      client_name?: string; client_email?: string; client_phone?: string;
+    }>();
+  /** La reserva que llega en la dirección: se precarga en vez de pedirla de nuevo. */
+  const deLaUrl = reservaDeUrl({ check_in, check_out, pax, client_name, client_email, client_phone });
+  const viajeros = adultos ?? pax;
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [error, setError] = useState('');
   const [intento, setIntento] = useState(0);
-  const [rango, setRango] = useState(() => rangoInicial(desde, hasta));
+  const [rango, setRango] = useState(() => rangoInicial(check_in ?? desde, check_out ?? hasta));
   const [elegir, setElegir] = useState(false);
-  const [huesped, setHuesped] = useState<Huesped>(HUESPED_VACIO);
+  const [huesped, setHuesped] = useState<Huesped>(deLaUrl.huesped);
   const [pedirDatos, setPedirDatos] = useState(false);
 
   useEffect(() => {
@@ -164,7 +170,7 @@ export default function FichaHotel() {
             />
           </Panel>
 
-          <AnalizerHotel key={ficha.id} ficha={ficha} noches={nochesElegidas} adultos={adultos} destino={destino} />
+          <AnalizerHotel key={ficha.id} ficha={ficha} noches={nochesElegidas} adultos={viajeros} destino={destino} />
 
           <Boton
             titulo="Reservar en el sitio de Goldstar"
@@ -192,7 +198,7 @@ export default function FichaHotel() {
           onConfirmar={(h) => {
             setHuesped(h);
             setPedirDatos(false);
-            Linking.openURL(enlaceReserva(ficha.enlace, contratoReserva(ficha, rango, h, adultos)));
+            Linking.openURL(enlaceReserva(ficha.enlace, contratoReserva(ficha, rango, h, viajeros)));
           }}
         />
       )}

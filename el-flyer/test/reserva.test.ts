@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contratoReserva, enlaceReserva, nochesReservables, paxDe } from '../src/lib/reserva';
+import { contratoReserva, enlaceReserva, nochesReservables, paxDe, reservaDeUrl } from '../src/lib/reserva';
 
 const hotel = { id: 'abc', nombre: 'Wake Living' };
 const huesped = { nombre: 'Ana Pérez', correo: 'ana@example.com', telefono: '+573001234567', documento: 'CC123456' };
@@ -51,6 +51,46 @@ test('reserva: el enlace lleva el contrato en la dirección', () => {
   assert.match(enlaceConDatos, /client_name=Ana%20P%C3%A9rez/);
   assert.ok(!enlaceConDatos.includes('documento'), enlaceConDatos);
   assert.ok(!enlaceConDatos.includes('CC123456'), enlaceConDatos);
+});
+
+test('reserva: la dirección de vuelta se lee como reserva lista para el formulario', () => {
+  const { estancia: fechas, huesped: datos } = reservaDeUrl({
+    check_in: '2027-02-10',
+    check_out: '2027-02-13',
+    pax: '3',
+    client_name: '  Ana   Pérez ',
+    client_email: 'Ana@Example.com',
+    client_phone: '+57 300 123 4567',
+  });
+  assert.deepEqual(fechas, { ida: '2027-02-10', regreso: '2027-02-13' });
+  assert.deepEqual(datos, { nombre: 'Ana Pérez', correo: 'ana@example.com', telefono: '+573001234567', documento: '' });
+});
+
+test('reserva: una dirección sin datos deja el formulario vacío', () => {
+  const { estancia: fechas, huesped: datos } = reservaDeUrl({});
+  assert.deepEqual(fechas, { ida: '', regreso: '' });
+  assert.deepEqual(datos, { nombre: '', correo: '', telefono: '', documento: '' });
+});
+
+test('reserva: las fechas que el sitio no aceptaría no se precargan', () => {
+  assert.deepEqual(reservaDeUrl({ check_in: '2027-02-13', check_out: '2027-02-10' }).estancia, { ida: '', regreso: '' });
+  assert.deepEqual(reservaDeUrl({ check_in: '2027-01-01', check_out: '2027-03-03' }).estancia, { ida: '', regreso: '' });
+  assert.deepEqual(reservaDeUrl({ check_in: 'ayer', check_out: 'mañana' }).estancia, { ida: '', regreso: '' });
+});
+
+test('reserva: el enlace y su lectura hablan el mismo idioma', () => {
+  const url = new URL(enlaceReserva(enlace, contratoReserva(hotel, estancia, huesped, 2)!));
+  const campo = (nombre: string) => url.searchParams.get(nombre) ?? undefined;
+  const vuelta = reservaDeUrl({
+    check_in: campo('check_in'),
+    check_out: campo('check_out'),
+    pax: campo('pax'),
+    client_name: campo('client_name'),
+    client_email: campo('client_email'),
+    client_phone: campo('client_phone'),
+  });
+  assert.deepEqual(vuelta.estancia, estancia);
+  assert.deepEqual(vuelta.huesped, { ...huesped, documento: '' });
 });
 
 test('reserva: sin contrato el enlace no cambia y un enlace con parámetros no se rompe', () => {

@@ -1,6 +1,6 @@
 import { noches } from './fechas';
 import type { Ficha } from './hoteles';
-import type { Huesped } from './huesped';
+import { type Huesped, huespedLimpio } from './huesped';
 
 /**
  * Contrato de reserva del sitio de Goldstar: los mismos campos que su ficha del
@@ -59,6 +59,34 @@ export function contratoReserva(
     check_in: estancia.ida,
     check_out: estancia.regreso,
     pax: paxDe(adultos),
+  };
+}
+
+/** Lo que puede llegar en la dirección de la ficha del hotel. */
+export type ParametrosDeReserva = {
+  check_in?: string;
+  check_out?: string;
+  pax?: string;
+  client_name?: string;
+  client_email?: string;
+  client_phone?: string;
+};
+
+/**
+ * Lee la reserva que viene en la dirección para no pedirla otra vez. Las fechas
+ * que el sitio no aceptaría se descartan; los datos del huésped se limpian y se
+ * validan al confirmar, como si los hubiera escrito a mano.
+ */
+export function reservaDeUrl(p: ParametrosDeReserva): { estancia: Estancia; huesped: Huesped } {
+  const estancia = { ida: p.check_in ?? '', regreso: p.check_out ?? '' };
+  return {
+    estancia: nochesReservables(estancia) ? estancia : { ida: '', regreso: '' },
+    huesped: huespedLimpio({
+      nombre: p.client_name ?? '',
+      correo: p.client_email ?? '',
+      telefono: p.client_phone ?? '',
+      documento: '',
+    }),
   };
 }
 

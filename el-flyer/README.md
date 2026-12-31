@@ -19,6 +19,8 @@ Respeta las reglas del sitio: la salida va después de la entrada, la estadía n
 
 Esos datos personales quedan visibles en la dirección que se abre en el navegador. Si el sitio confirma otro formato, se cambia solo en `src/lib/reserva.ts`.
 
+Al revés, cuando la ficha se abre con esos parámetros en la dirección, `reservaDeUrl` los lee: la ficha arranca con las fechas puestas y el formulario del huésped lleno. Las fechas que el sitio no aceptaría se descartan y los datos se validan al confirmar, como si se hubieran escrito a mano.
+
 ## Comandos
 
 ```sh
