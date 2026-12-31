@@ -101,8 +101,8 @@ export function DatosHuesped({ inicial, onConfirmar, onCerrar }: {
 
         <Boton titulo="Continuar a la reserva" nota="Abre la ficha oficial del hotel para reservar y pagar" onPress={enviar} />
         <T v="nota">
-          EL FLYER no envía ni guarda estos datos: los usas tú en el formulario del hotel, que confirma la reserva y recibe el
-          pago.
+          Estos datos viajan en el enlace a la ficha del hotel para que su formulario los reciba. EL FLYER no los guarda: el
+          hotel confirma la reserva y recibe el pago.
         </T>
       </ScrollView>
     </Hoja>

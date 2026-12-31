@@ -5,6 +5,7 @@ import { dinero } from '../../lib/comparar';
 import { corta, hoy, noches } from '../../lib/fechas';
 import { type Ficha, type Foto, fichaHotel, serviciosDelHotel } from '../../lib/hoteles';
 import { type Huesped, HUESPED_VACIO } from '../../lib/huesped';
+import { contratoReserva, enlaceReserva } from '../../lib/reserva';
 import { AnalizerHotel } from '../../ui/AnalizerHotel';
 import { Calendario } from '../../ui/Calendario';
 import { DatosHuesped } from '../../ui/DatosHuesped';
@@ -191,7 +192,7 @@ export default function FichaHotel() {
           onConfirmar={(h) => {
             setHuesped(h);
             setPedirDatos(false);
-            Linking.openURL(ficha.enlace);
+            Linking.openURL(enlaceReserva(ficha.enlace, contratoReserva(ficha, rango, h, adultos)));
           }}
         />
       )}
