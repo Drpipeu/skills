@@ -91,6 +91,7 @@ Off the main flow entirely.
 - **`/wait-what`** is the corrective for a message that didn't land. Use it mid-conversation, inside any other skill, and the agent re-pitches what it just said with the context you were missing, in plain English, using the `GLOSSARY.md` vocabulary. It works after the fact; `/grill-with-docs` is the upfront cure, because a shared language agreed early is what stops the jargon arriving at all.
 - **`/teach`**: learn a concept over multiple sessions, using the current directory as a stateful workspace.
 - **`/writing-for-agents`** is the reference for writing documents agents consume: skills, AGENTS.md, pointed-at docs.
+- **`/atomgel`**: marketing work built from sourced knowledge, in Spanish. Cubes become gelatinas scored out of 25, then molecules and campaigns. It needs the `atomgel` tool; with no tool it says so instead of inventing cubes.
 
 ## Precondition
 
