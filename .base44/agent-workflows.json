@@ -1,8 +1,0 @@
-{
-  "workflows": [
-    {
-      "file": "check.yml",
-      "description": "Revisa el frontmatter de las skills y ejecuta el typecheck y las pruebas de el-flyer."
-    }
-  ]
-}
