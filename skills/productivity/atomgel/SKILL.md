@@ -25,16 +25,21 @@ Todo cubo, gelatina, molécula, nota e id sale de ella. Nunca inventes un id ni 
 - En cada llamada envía `accion` y solo los campos que esa acción usa. El contrato completo, campo por campo, está en [HERRAMIENTA.md](./HERRAMIENTA.md).
 - Si la herramienta no está disponible en esta sesión, dilo y detente. No simules el catálogo ni inventes cubos para poder seguir.
 
-Las nueve acciones, por para qué sirven:
+Las nueve acciones, con lo que recibe y lo que devuelve cada una:
 
-| Para | Acción |
-| --- | --- |
-| Ver qué hay | `listar_atomos`, `iac` |
-| Encontrar material | `buscar_cubos`, `ver` |
-| Agregar conocimiento | `alimentar` |
-| Cruzar cubos | `proponer_mezcla`, `guardar_gelatina` |
-| Convertir en producto | `guardar_molecula` |
-| Registrar una nota humana | `calificar` |
+| Acción | Para qué sirve | Recibe | Devuelve |
+| --- | --- | --- | --- |
+| `listar_atomos` | Ver qué átomos hay y cuánto pesa cada uno | solo `accion` | `atomos` con su número de cubos, y los totales de `gelatinas`, `moleculas` y `calificaciones` |
+| `buscar_cubos` | Encontrar material sin traerlo entero | `consulta`, `atomo` opcional y `n` (10 por defecto) | `total` y `cubos` con una `sintesis` de 160 caracteres |
+| `ver` | Leer un cubo o una molécula con su fuente | `id` | el `objeto` completo, con `texto`, `fuente` y `calificaciones` |
+| `alimentar` | Agregar conocimiento con fuente | `titulo`, `texto`, `atomo` y `fuente`, o `cubos` con esa forma (hasta 50) | `guardados` y `rechazados` con el motivo de cada rechazo |
+| `proponer_mezcla` | Cruzar dos cubos y ver si la mezcla aporta | `cubo_a` y `cubo_b`, o `n` (3 por defecto, máximo 20) con `atomo` y `lente` | los dos cubos, un `conector` y `repetida: true` cuando la mezcla ya existe |
+| `guardar_gelatina` | Guardar la mezcla ya puntuada | `cubo_a`, `cubo_b`, `lente`, `titulo` y `datos` con insight, tabla de fusión y los cinco criterios | `id`, `total_sobre_25`, `nivel` y `clase` |
+| `guardar_molecula` | Convertir la mezcla en producto especificado | `titulo` y `datos` con los catorce campos obligatorios | `id`, la `k` y el aviso de que precio, demanda y plan son supuestos |
+| `calificar` | Registrar la nota de una persona | `id`, `nota` de 1 a 5 y `evaluador` | `cubos_actualizados` |
+| `iac` | Decidir el siguiente paso del conocimiento | solo `accion` | el índice sobre 100 con sus cuatro componentes |
+
+La tabla dice qué recibe y devuelve cada acción; el tipo de cada campo, sus límites y las reglas de rechazo están en HERRAMIENTA.md.
 
 ## Cómo trabajas
 
@@ -89,3 +94,18 @@ El puntaje lo pone el mismo modelo que creó la gelatina, así que la nota human
 ## De dónde viene
 
 La memoria vive en una tabla, `atomgel_registro`, que llenan dos flujos de n8n: `AtomGel · Herramienta` (las nueve acciones) y `AtomGel · Cargar catálogo de marketing` (carga única de 25 cubos, 14 de Marketing y 11 de Psicología del consumidor). Los dos solo agregan filas, así que una gelatina guardada nunca cambia lo que ya estaba. Si `listar_atomos` vuelve vacío, el catálogo no se cargó: pide correr `AtomGel · Cargar catálogo de marketing` una vez antes de seguir.
+
+## El contrato de pruebas
+
+La skill no tiene código propio: su contrato vive en `SKILL.md`, `HERRAMIENTA.md` y `agents/openai.yaml`, y las pruebas lo leen de esos tres archivos. Corren con `npm run test:atomgel`, o directamente con `node --test skills/productivity/atomgel/test.ts`, y en cada pull request las corre el job `AtomGel contract tests` de `check.yml`.
+
+Son dieciocho pruebas, y fallan cuando los archivos dejan de contar la misma historia:
+
+- Las nueve acciones están documentadas en `HERRAMIENTA.md`, nombradas en `SKILL.md` y cada una dice qué devuelve.
+- La tabla de campos de entrada solo nombra acciones que existen, y cada campo declara su tipo y la acción que lo usa.
+- Los campos que la tabla le asigna a una acción son los que esa acción documenta: `listar_atomos` e `iac` no llevan más que `accion`, `buscar_cubos` lleva `consulta`, `atomo` y `n`, y lo mismo con las otras seis.
+- Los límites no se mueven: 50 cubos por carga, 6 palabras por cubo, solapamiento de 0,85, 3 pares por defecto con 20 como máximo, síntesis de 160 caracteres y nota entera de 1 a 5.
+- Siguen ahí los cinco criterios del puntaje, las tres clases, los catorce campos de una molécula y los cuatro componentes del índice.
+- La acción desconocida devuelve `acciones_validas`, y `datos` y `cubos` se aceptan también como texto JSON.
+
+Si cambias el contrato, cambia los dos archivos y sus pruebas en el mismo commit: la prueba falla hasta que la tabla de campos, la sección de la acción y lo que `SKILL.md` promete digan lo mismo.

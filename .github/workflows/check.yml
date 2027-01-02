@@ -28,6 +28,24 @@ jobs:
       - name: Check frontmatter
         run: npm run check-frontmatter
 
+  check-plugin-version:
+    name: plugin.json version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The script only compares package.json with plugin.json, so it needs no install.
+      - name: Check plugin version
+        run: npm run check-plugin-version
+
   atomgel:
     name: AtomGel contract tests
     runs-on: ubuntu-latest
