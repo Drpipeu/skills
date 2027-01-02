@@ -21,35 +21,35 @@ The skill is only as good as the tool behind it: something that implements the n
 
 With no tool available the skill says so and stops. That is the intended behaviour, not a failure: a marketing agent with no memory would invent the evidence it was built to respect.
 
-## Manual verification
+## Verificación Manual
 
-The reference implementation answers on the webhook URL of the `AtomGel · Herramienta` workflow: open that workflow in n8n, open its Webhook node, and copy the production URL. One POST carries one action, as JSON, with `accion` plus the fields that action reads. The field-by-field contract is in [HERRAMIENTA.md](https://github.com/mattpocock/skills/blob/main/skills/productivity/atomgel/HERRAMIENTA.md).
+La implementación de referencia responde en la URL del webhook del workflow `AtomGel · Herramienta`: abre ese workflow en n8n, abre su nodo Webhook y copia la URL de producción. Un POST lleva una acción, en JSON, con `accion` y los campos que esa acción lee. El contrato campo por campo está en [HERRAMIENTA.md](https://github.com/mattpocock/skills/blob/main/skills/productivity/atomgel/HERRAMIENTA.md).
 
 ```bash
-curl -s -X POST "https://<n8n-host>/webhook/<atomgel-path>" \
+curl -s -X POST "https://<host-de-n8n>/webhook/<ruta-de-atomgel>" \
   -H "Content-Type: application/json" \
   -d '{"accion":"listar_atomos"}'
 ```
 
-A call that worked answers `{"respuesta":{"ok":true,...}}`. A call that did not answers `ok: false` with `error`, and with `faltan` when a field is missing. Both are the workflow doing its job; only a timeout, a 404 or a 500 means the wiring is wrong.
+Una llamada que funcionó responde `{"respuesta":{"ok":true,...}}`. Una que no responde `ok: false` con `error`, y con `faltan` cuando falta un campo. Las dos son el workflow haciendo su trabajo; solo un timeout, un 404 o un 500 significan que el cableado está mal.
 
-Run the nine in this order, because each one needs an id the previous one returned.
+Corre las nueve en este orden, porque cada una necesita un id que devolvió la anterior.
 
-| Action | Body | What a healthy reply carries |
+| Acción | Cuerpo | Qué trae una respuesta sana |
 | --- | --- | --- |
-| `listar_atomos` | `{"accion":"listar_atomos"}` | `atomos` with their cube counts, plus `gelatinas`, `moleculas` and `calificaciones`. Empty `atomos` means the catalog was never loaded: run `AtomGel · Cargar catálogo de marketing` once. |
-| `buscar_cubos` | `{"accion":"buscar_cubos","consulta":"prueba social","n":5}` | `total`, and `cubos` with `id`, `atomo`, `titulo`, `nivel` and a `sintesis` cut at 160 characters. Add `"atomo":"Marketing"` to test the exact filter. |
-| `ver` | `{"accion":"ver","id":"<cubo del paso anterior>"}` | `objeto` with its full `texto` and `fuente`, plus its `calificaciones`. An invented id answers `ok: false` with a `sugerencia`, which is the negative case worth checking. |
-| `alimentar` | `{"accion":"alimentar","titulo":"...","texto":"...","atomo":"Marketing","fuente":"..."}` | `guardados` and `rechazados` with a reason each, and `ok: true` only when at least one cube landed. A five-word `texto`, or one with no `fuente`, has to come back in `rechazados`. |
-| `proponer_mezcla` | `{"accion":"proponer_mezcla","cubo_a":"<id>","cubo_b":"<id>","lente":"Contagio Social"}` | Both cubes complete with text and source, plus a `conector` and, when the pair already exists with that lens, `repetida: true` with the gelatina it found. |
-| `guardar_gelatina` | `{"accion":"guardar_gelatina","cubo_a":"<id>","cubo_b":"<id>","lente":"Contagio Social","titulo":"...","datos":{"insight":"...","tabla_fusion":[{"a":"...","b":"...","lectura":"..."}],"puntaje":{"desatencion":4,"asimetria":3,"costo_entrada":4,"defendibilidad":3,"velocidad":4}}}` | `id`, `total_sobre_25`, `nivel` and `clase`. An insight copied from one of the two cubes has to be rejected. |
-| `guardar_molecula` | `{"accion":"guardar_molecula","titulo":"...","datos":{"cubos_a":["<id>"],"cubos_b":["<id>"],"producto":"...","cliente_ideal":"..."}}` | `id` and `k`, plus the warning that price, demand and plan are assumptions. Send it once with a field missing: `ok: false` and `faltan` must name that field, which is the cheapest check of the fourteen. |
-| `calificar` | `{"accion":"calificar","id":"<gelatina o molécula>","nota":4,"evaluador":"<tu nombre>"}` | `cubos_actualizados`. A loose cube id, or a `nota` outside 1 to 5, has to be rejected. |
-| `iac` | `{"accion":"iac"}` | The index out of 100, its four components out of 25, `pares`, `gelatinas_calificadas` and `atomos_menos_alimentados`. |
+| `listar_atomos` | `{"accion":"listar_atomos"}` | `atomos` con su número de cubos, más `gelatinas`, `moleculas` y `calificaciones`. Si `atomos` vuelve vacío, el catálogo nunca se cargó: corre `AtomGel · Cargar catálogo de marketing` una vez. |
+| `buscar_cubos` | `{"accion":"buscar_cubos","consulta":"prueba social","n":5}` | `total`, y `cubos` con `id`, `atomo`, `titulo`, `nivel` y una `sintesis` cortada a 160 caracteres. Agrega `"atomo":"Marketing"` para probar el filtro exacto. |
+| `ver` | `{"accion":"ver","id":"<cubo del paso anterior>"}` | `objeto` con su `texto` completo y su `fuente`, más sus `calificaciones`. Un id inventado responde `ok: false` con una `sugerencia`, que es el caso negativo que vale la pena probar. |
+| `alimentar` | `{"accion":"alimentar","titulo":"...","texto":"...","atomo":"Marketing","fuente":"..."}` | `guardados` y `rechazados` con el motivo de cada uno, y `ok: true` solo si entró al menos un cubo. Un `texto` de cinco palabras, o uno sin `fuente`, tiene que volver en `rechazados`. |
+| `proponer_mezcla` | `{"accion":"proponer_mezcla","cubo_a":"<id>","cubo_b":"<id>","lente":"Contagio Social"}` | Los dos cubos completos, con texto y fuente, más un `conector` y, cuando el par ya existe con ese lente, `repetida: true` con la gelatina que encontró. |
+| `guardar_gelatina` | `{"accion":"guardar_gelatina","cubo_a":"<id>","cubo_b":"<id>","lente":"Contagio Social","titulo":"...","datos":{"insight":"...","tabla_fusion":[{"a":"...","b":"...","lectura":"..."}],"puntaje":{"desatencion":4,"asimetria":3,"costo_entrada":4,"defendibilidad":3,"velocidad":4}}}` | `id`, `total_sobre_25`, `nivel` y `clase`. Un insight copiado de uno de los dos cubos tiene que ser rechazado. |
+| `guardar_molecula` | `{"accion":"guardar_molecula","titulo":"...","datos":{"cubos_a":["<id>"],"cubos_b":["<id>"],"producto":"...","cliente_ideal":"..."}}` | `id` y `k`, más el aviso de que precio, demanda y plan son supuestos. Mándala una vez con un campo faltante: `ok: false` y `faltan` tienen que nombrar ese campo, que es la comprobación más barata de las catorce. |
+| `calificar` | `{"accion":"calificar","id":"<gelatina o molécula>","nota":4,"evaluador":"<tu nombre>"}` | `cubos_actualizados`. Un id de cubo suelto, o una `nota` fuera de 1 a 5, tiene que ser rechazada. |
+| `iac` | `{"accion":"iac"}` | El índice sobre 100, sus cuatro componentes sobre 25, `pares`, `gelatinas_calificadas` y `atomos_menos_alimentados`. |
 
-Two things to know before you start. The memory only adds rows and there is no delete action, so a test cube you feed stays: feed something you actually want, or run the checks against a copy of the workflow with its own table. And `calificar` records a person's rating, so give it a real one; the index uses it to calibrate the automatic score.
+Dos cosas antes de empezar. La memoria solo agrega filas y no hay acción de borrar, así que un cubo de prueba que alimentes se queda: alimenta algo que de verdad quieras, o corre las comprobaciones contra una copia del workflow con su propia tabla. Y `calificar` registra la nota de una persona, así que dale una real; el índice la usa para calibrar el puntaje automático.
 
-An unknown action is the one check that touches nothing: `{"accion":"no_existe"}` answers `ok: false` with `acciones_validas`, and that list must hold all nine.
+Una acción desconocida es la comprobación que no toca nada: `{"accion":"no_existe"}` responde `ok: false` con `acciones_validas`, y esa lista tiene que traer las nueve.
 
 ## The cube, the gelatina, the molecule
 
